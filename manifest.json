@@ -1,0 +1,74 @@
+{
+  "name": "HabitForge Elite",
+  "short_name": "HabitForge",
+  "description": "Elite habit tracking PWA — build lasting habits with gamification, streaks & beautiful themes.",
+  "start_url": "./",
+  "scope": "./",
+  "id": "habitforge-elite-pwa",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#0a0a14",
+  "background_color": "#0a0a14",
+  "icons": [
+    { 
+      "src": "./icons/icon-72x72.png", 
+      "sizes": "72x72", 
+      "type": "image/png",
+      "purpose": "any"
+    },
+    { 
+      "src": "./icons/icon-96x96.png", 
+      "sizes": "96x96", 
+      "type": "image/png",
+      "purpose": "any"
+    },
+    { 
+      "src": "./icons/icon-128x128.png", 
+      "sizes": "128x128", 
+      "type": "image/png",
+      "purpose": "any"
+    },
+    { 
+      "src": "./icons/icon-144x144.png", 
+      "sizes": "144x144", 
+      "type": "image/png",
+      "purpose": "any"
+    },
+    { 
+      "src": "./icons/icon-192x192.png", 
+      "sizes": "192x192", 
+      "type": "image/png", 
+      "purpose": "any maskable"
+    },
+    { 
+      "src": "./icons/icon-512x512.png", 
+      "sizes": "512x512", 
+      "type": "image/png", 
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["productivity", "health", "lifestyle"],
+  "prefer_related_applications": false,
+  "shortcuts": [
+    {
+      "name": "Add Habit",
+      "short_name": "Add",
+      "description": "Create a new habit",
+      "url": "./?action=add",
+      "icons": [{ "src": "./icons/icon-96x96.png", "sizes": "96x96" }]
+    },
+    {
+      "name": "View Stats",
+      "short_name": "Stats",
+      "description": "View your statistics",
+      "url": "./?screen=stats",
+      "icons": [{ "src": "./icons/icon-96x96.png", "sizes": "96x96" }]
+    }
+  ],
+  "screenshots": [],
+  "related_applications": [],
+  "handle_links": "preferred",
+  "launch_handler": {
+    "client_mode": "navigate-existing"
+  }
+}

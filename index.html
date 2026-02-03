@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0a0a14">
+    <meta name="description" content="Elite habit tracking PWA — build lasting habits with gamification, streaks & beautiful themes.">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="HabitForge">
+    
+    <meta property="og:title" content="HabitForge Elite">
+    <meta property="og:description" content="Elite habit tracking PWA with gamification">
+    <meta property="og:type" content="website">
+    
+    <title>HabitForge Elite</title>
+    
+    <link rel="manifest" href="manifest.json">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="themes.css">
+    
+    <!-- Inline SVG Icon for Apple Touch -->
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><defs><linearGradient id='g1' x1='0%25' y1='0%25' x2='0%25' y2='100%25'><stop offset='0%25' stop-color='%23ec4899'/><stop offset='50%25' stop-color='%23a855f7'/><stop offset='100%25' stop-color='%23f97316'/></linearGradient></defs><rect width='512' height='512' fill='%230a0a14'/><path d='M256 52 C256 52 100 200 100 310 C100 395 170 460 256 460 C342 460 412 395 412 310 C412 200 256 52 256 52Z' fill='url(%23g1)'/><path d='M256 200 C256 200 186 270 186 330 C186 375 218 410 256 410 C294 410 326 375 326 330 C326 270 256 200 256 200Z' fill='white' fill-opacity='0.85'/></svg>">
+    
+    <!-- Firebase SDK (compat version for service worker compatibility) -->
+    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.0/firebase-messaging-compat.js"></script>
+    
+    <!-- Premium App Icon as inline SVG data URL for favicon -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><defs><linearGradient id='flameGrad' x1='0%25' y1='0%25' x2='0%25' y2='100%25'><stop offset='0%25' stop-color='%23ec4899'/><stop offset='50%25' stop-color='%23a855f7'/><stop offset='100%25' stop-color='%23f97316'/></linearGradient></defs><rect width='512' height='512' rx='100' fill='%230a0a14'/><path d='M256 52 C256 52 100 200 100 310 C100 395 170 460 256 460 C342 460 412 395 412 310 C412 200 256 52 256 52Z' fill='url(%23flameGrad)'/><path d='M256 200 C256 200 186 270 186 330 C186 375 218 410 256 410 C294 410 326 375 326 330 C326 270 256 200 256 200Z' fill='white' fill-opacity='0.85'/></svg>">
+</head>
+<body>
+    <div id="app-root">
+        <!-- Loading state -->
+        <div style="display: flex; align-items: center; justify-content: center; min-height: 100vh; flex-direction: column; gap: 16px;">
+            <svg viewBox="0 0 512 512" width="80" height="80" style="animation: pulse 1.5s ease-in-out infinite;">
+                <defs>
+                    <linearGradient id="loadGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#ec4899"/>
+                        <stop offset="50%" stop-color="#a855f7"/>
+                        <stop offset="100%" stop-color="#f97316"/>
+                    </linearGradient>
+                </defs>
+                <path d="M256 32 C256 32 80 200 80 320 C80 412 160 480 256 480 C352 480 432 412 432 320 C432 200 256 32 256 32Z" fill="url(#loadGrad)"/>
+                <path d="M256 200 C256 200 176 280 176 340 C176 390 212 430 256 430 C300 430 336 390 336 340 C336 280 256 200 256 200Z" fill="rgba(255,255,255,0.8)"/>
+            </svg>
+            <p style="color: #a0a0b8; font-size: 14px;">Loading HabitForge...</p>
+        </div>
+        <style>
+            @keyframes pulse {
+                0%, 100% { transform: scale(1); opacity: 1; }
+                50% { transform: scale(1.05); opacity: 0.8; }
+            }
+        </style>
+    </div>
+    
+    <script>
+        // Premium Icon Generator - Creates and caches PWA icons
+        (async function generatePremiumIcons() {
+            try {
+                const sizes = [72, 96, 128, 144, 192, 512];
+                const cache = await caches.open('habitforge-icons-v2');
+                
+                // Draw the premium flame icon
+                function drawIcon(ctx, size, isMonochrome = false) {
+                    const scale = size / 512;
+                    
+                    // Background with rounded corners
+                    ctx.fillStyle = '#0a0a14';
+                    ctx.beginPath();
+                    const radius = 80 * scale;
+                    ctx.moveTo(radius, 0);
+                    ctx.lineTo(size - radius, 0);
+                    ctx.quadraticCurveTo(size, 0, size, radius);
+                    ctx.lineTo(size, size - radius);
+                    ctx.quadraticCurveTo(size, size, size - radius, size);
+                    ctx.lineTo(radius, size);
+                    ctx.quadraticCurveTo(0, size, 0, size - radius);
+                    ctx.lineTo(0, radius);
+                    ctx.quadraticCurveTo(0, 0, radius, 0);
+                    ctx.fill();
+                    
+                    if (isMonochrome) {
+                        // Monochrome white flame for badge
+                        ctx.fillStyle = '#ffffff';
+                    } else {
+                        // Gradient flame
+                        const grad = ctx.createLinearGradient(0, 50 * scale, 0, 460 * scale);
+                        grad.addColorStop(0, '#ec4899');
+                        grad.addColorStop(0.4, '#a855f7');
+                        grad.addColorStop(1, '#f97316');
+                        ctx.fillStyle = grad;
+                    }
+                    
+                    // Outer flame shape
+                    ctx.beginPath();
+                    ctx.moveTo(256 * scale, 52 * scale);
+                    ctx.bezierCurveTo(256 * scale, 52 * scale, 100 * scale, 200 * scale, 100 * scale, 310 * scale);
+                    ctx.bezierCurveTo(100 * scale, 395 * scale, 170 * scale, 460 * scale, 256 * scale, 460 * scale);
+                    ctx.bezierCurveTo(342 * scale, 460 * scale, 412 * scale, 395 * scale, 412 * scale, 310 * scale);
+                    ctx.bezierCurveTo(412 * scale, 200 * scale, 256 * scale, 52 * scale, 256 * scale, 52 * scale);
+                    ctx.fill();
+                    
+                    if (!isMonochrome) {
+                        // Inner white flame
+                        const innerGrad = ctx.createLinearGradient(0, 200 * scale, 0, 410 * scale);
+                        innerGrad.addColorStop(0, 'rgba(255,255,255,0.95)');
+                        innerGrad.addColorStop(1, 'rgba(255,255,255,0.7)');
+                        ctx.fillStyle = innerGrad;
+                        
+                        ctx.beginPath();
+                        ctx.moveTo(256 * scale, 200 * scale);
+                        ctx.bezierCurveTo(256 * scale, 200 * scale, 186 * scale, 270 * scale, 186 * scale, 330 * scale);
+                        ctx.bezierCurveTo(186 * scale, 375 * scale, 218 * scale, 410 * scale, 256 * scale, 410 * scale);
+                        ctx.bezierCurveTo(294 * scale, 410 * scale, 326 * scale, 375 * scale, 326 * scale, 330 * scale);
+                        ctx.bezierCurveTo(326 * scale, 270 * scale, 256 * scale, 200 * scale, 256 * scale, 200 * scale);
+                        ctx.fill();
+                        
+                        // Subtle glow effect
+                        ctx.shadowColor = '#a855f7';
+                        ctx.shadowBlur = 20 * scale;
+                    }
+                }
+                
+                for (const size of sizes) {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = size;
+                    canvas.height = size;
+                    const ctx = canvas.getContext('2d');
+                    
+                    drawIcon(ctx, size);
+                    
+                    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+                    const response = new Response(blob, { 
+                        headers: { 'Content-Type': 'image/png' } 
+                    });
+                    
+                    await cache.put(`./icons/icon-${size}x${size}.png`, response.clone());
+                    await cache.put(`/icons/icon-${size}x${size}.png`, response.clone());
+                    await cache.put(`icons/icon-${size}x${size}.png`, response);
+                }
+                
+                // Generate monochrome badge
+                const badgeCanvas = document.createElement('canvas');
+                badgeCanvas.width = 72;
+                badgeCanvas.height = 72;
+                const badgeCtx = badgeCanvas.getContext('2d');
+                
+                // Simple white flame on transparent
+                badgeCtx.fillStyle = '#ffffff';
+                const badgeScale = 72 / 512;
+                badgeCtx.beginPath();
+                badgeCtx.moveTo(256 * badgeScale, 52 * badgeScale);
+                badgeCtx.bezierCurveTo(256 * badgeScale, 52 * badgeScale, 100 * badgeScale, 200 * badgeScale, 100 * badgeScale, 310 * badgeScale);
+                badgeCtx.bezierCurveTo(100 * badgeScale, 395 * badgeScale, 170 * badgeScale, 460 * badgeScale, 256 * badgeScale, 460 * badgeScale);
+                badgeCtx.bezierCurveTo(342 * badgeScale, 460 * badgeScale, 412 * badgeScale, 395 * badgeScale, 412 * badgeScale, 310 * badgeScale);
+                badgeCtx.bezierCurveTo(412 * badgeScale, 200 * badgeScale, 256 * badgeScale, 52 * badgeScale, 256 * badgeScale, 52 * badgeScale);
+                badgeCtx.fill();
+                
+                const badgeBlob = await new Promise(resolve => badgeCanvas.toBlob(resolve, 'image/png'));
+                const badgeResponse = new Response(badgeBlob, { 
+                    headers: { 'Content-Type': 'image/png' } 
+                });
+                await cache.put('./icons/badge-72x72.png', badgeResponse.clone());
+                await cache.put('/icons/badge-72x72.png', badgeResponse.clone());
+                await cache.put('icons/badge-72x72.png', badgeResponse);
+                
+                console.log('[Icons] Premium icons generated and cached');
+            } catch (e) {
+                console.error('[Icons] Failed to generate icons:', e);
+            }
+        })();
+    </script>
+    
+    <script src="db.js" type="module"></script>
+    <script src="icons.js" type="module"></script>
+    <script src="notifications.js" type="module"></script>
+    <script src="app.js" type="module"></script>
+    
+    <script>
+        // Register service worker immediately
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', async () => {
+                try {
+                    const registration = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+                    console.log('[App] Service worker registered:', registration.scope);
+                    
+                    // Handle messages from service worker
+                    navigator.serviceWorker.addEventListener('message', (event) => {
+                        console.log('[App] Message from SW:', event.data);
+                        if (event.data && event.data.type === 'COMPLETE_HABIT') {
+                            if (window.toggleHabit) {
+                                window.toggleHabit(event.data.habitId);
+                            }
+                        }
+                    });
+                } catch (e) {
+                    console.error('[App] SW registration failed:', e);
+                }
+            });
+        }
+    </script>
+</body>
+</html>
